@@ -90,3 +90,7 @@
 .admin-editor .admin-check input{width:auto;accent-color:#6d901b}
 .admin-save{grid-column:1/-1;border:0;background:var(--navy);color:white;padding:12px;font:700 11px 'DM Sans',sans-serif;cursor:pointer}
 @media(max-width:600px){.admin-editor form{grid-template-columns:1fr}.admin-editor label:nth-last-of-type(2),.admin-editor label:has(textarea){grid-column:auto}}
+
+.admin-status-form{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.admin-status-form select{max-width:128px;border:1px solid #dce2d3;border-radius:3px;padding:6px 7px;background:#fff;color:var(--ink);font:10px 'DM Sans',sans-serif}
+@media(max-width:460px){.admin-record-list li{align-items:flex-start;flex-direction:column}.admin-record-controls,.admin-status-form{align-self:flex-end}}

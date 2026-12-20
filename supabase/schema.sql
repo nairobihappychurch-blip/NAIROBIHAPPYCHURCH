@@ -1,0 +1,5 @@
+-- Reference only: the connected Supabase project already has initial tables.
+-- Review against the live project before applying any migration.
+-- Public content tables should have RLS enabled. Never put service-role keys in the browser.
+-- Church staff roles: super_admin, senior_pastor, church_admin,
+-- media_team, communications_team, ministry_leader; member is a non-staff role.

@@ -3,12 +3,13 @@
 import { FormEvent, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type Props = { mode: "contact" | "prayer" };
+type Props = { mode: "contact" | "prayer" | "hall-booking" | "pastor-appointment" };
 
 export default function PublicRequestForm({ mode }: Props) {
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [feedback, setFeedback] = useState("");
   const isPrayer = mode === "prayer";
+  const isBooking = mode === "hall-booking" || mode === "pastor-appointment";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -16,7 +17,7 @@ export default function PublicRequestForm({ mode }: Props) {
     const data = new FormData(form);
     if (String(data.get("website") || "").trim()) {
       setStatus("success");
-      setFeedback(isPrayer ? "Your prayer request has been received." : "Your message has been received.");
+      setFeedback(isBooking ? "Your booking enquiry has been received." : isPrayer ? "Your prayer request has been received." : "Your message has been received.");
       form.reset();
       return;
     }
@@ -26,6 +27,8 @@ export default function PublicRequestForm({ mode }: Props) {
     const name = String(data.get("name") || "").trim();
     const email = String(data.get("email") || "").trim();
     const message = String(data.get("message") || "").trim();
+    const phone = String(data.get("phone") || "").trim();
+    const requestedAt = String(data.get("requested_at") || "").trim();
 
     try {
       const supabase = createClient();
@@ -58,8 +61,8 @@ export default function PublicRequestForm({ mode }: Props) {
   return (
     <form className="public-form" onSubmit={handleSubmit}>
       <div className="public-form-heading">
-        <p className="eyebrow green">{isPrayer ? "SHARE YOUR REQUEST" : "SEND US A MESSAGE"}</p>
-        <h2>{isPrayer ? "How can we pray with you?" : "Let’s start a conversation."}</h2>
+        <p className="eyebrow green">{isBooking ? "BOOKING ENQUIRY" : isPrayer ? "SHARE YOUR REQUEST" : "SEND US A MESSAGE"}</p>
+        <h2>{isBooking ? (mode === "hall-booking" ? "Enquire about hiring the church hall." : "Request a pastoral appointment.") : isPrayer ? "How can we pray with you?" : "Let’s start a conversation."}</h2>
         <p>{isPrayer
           ? "Your request is private by default and is shared only with authorised church prayer-team staff."
           : "Complete the form below and the church team will get back to you."}</p>
@@ -72,10 +75,10 @@ export default function PublicRequestForm({ mode }: Props) {
           <input name="email" type="email" autoComplete="email" required={!isPrayer} maxLength={254} />
         </label>
       </div>
-      {!isPrayer && <label>Subject <span>(optional)</span>
+      {isBooking && <div className="form-grid">\n        <label>Phone number <span>(optional)</span><input name="phone" type="tel" autoComplete="tel" maxLength={40} /></label>\n        <label>Preferred date and time <span>(optional)</span><input name="requested_at" type="datetime-local" /></label>\n      </div>}\n      {!isPrayer && !isBooking && <label>Subject <span>(optional)</span>
         <input name="subject" maxLength={160} />
       </label>}
-      <label>{isPrayer ? "Your prayer request *" : "Your message *"}
+      <label>{isBooking ? "Tell us about your event or appointment *" : isPrayer ? "Your prayer request *" : "Your message *"}
         <textarea name="message" required minLength={5} maxLength={4000} rows={6} />
       </label>
       {isPrayer && <label className="form-check">
@@ -86,7 +89,7 @@ export default function PublicRequestForm({ mode }: Props) {
         <label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>
       <button className="button button-primary form-submit" type="submit" disabled={status === "sending"}>
-        {status === "sending" ? "Sending…" : isPrayer ? "Send prayer request" : "Send message"}
+        {status === "sending" ? "Sending…" : isBooking ? "Submit enquiry" : isPrayer ? "Send prayer request" : "Send message"}
       </button>
       {feedback && <p className={`form-feedback ${status}`} role="status" aria-live="polite">{feedback}</p>}
     </form>

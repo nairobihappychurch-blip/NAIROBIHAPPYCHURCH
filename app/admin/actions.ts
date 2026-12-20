@@ -23,11 +23,13 @@ export async function createEvent(data: FormData) {
   const title = field(data, "title");
   const startsAt = field(data, "starts_at");
   if (!title || !startsAt) throw new Error("Event title and date are required.");
+  const eventDate = new Date(startsAt);
+  if (Number.isNaN(eventDate.getTime())) throw new Error("Please enter a valid event date and time.");
   const slug = slugify(field(data, "slug") || title);
   if (!slug) throw new Error("Please provide a valid event title or slug.");
   const { error } = await supabase.from("events").insert({
     title, slug, description: field(data, "description") || null,
-    starts_at: new Date(startsAt).toISOString(), location: field(data, "location") || null,
+    starts_at: eventDate.toISOString(), location: field(data, "location") || null,
     published: data.get("published") === "on",
   });
   if (error) throw new Error("Could not save event: " + error.message);

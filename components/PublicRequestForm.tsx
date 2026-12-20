@@ -15,12 +15,7 @@ export default function PublicRequestForm({ mode }: Props) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    if (String(data.get("website") || "").trim()) {
-      setStatus("success");
-      setFeedback(isBooking ? "Your booking enquiry has been received." : isPrayer ? "Your prayer request has been received." : "Your message has been received.");
-      form.reset();
-      return;
-    }
+    if (String(data.get("website") || "").trim()) return;
 
     setStatus("sending");
     setFeedback("");
@@ -32,25 +27,36 @@ export default function PublicRequestForm({ mode }: Props) {
 
     try {
       const supabase = createClient();
-      const result = isPrayer
-        ? await supabase.from("prayer_requests").insert({
-            name: name || null,
-            email: email || null,
-            request: message,
-            is_confidential: data.get("confidential") === "on",
-          })
-        : await supabase.from("contact_messages").insert({
+      const result = isBooking
+        ? await supabase.from("bookings").insert({
+            booking_type: mode === "hall-booking" ? "church_hall" : "pastor_appointment",
             name,
             email,
-            subject: String(data.get("subject") || "").trim() || null,
-            message,
-          });
+            phone: phone || null,
+            requested_at: requestedAt ? new Date(requestedAt).toISOString() : null,
+            details: message,
+          })
+        : isPrayer
+          ? await supabase.from("prayer_requests").insert({
+              name: name || null,
+              email: email || null,
+              request: message,
+              is_confidential: data.get("confidential") === "on",
+            })
+          : await supabase.from("contact_messages").insert({
+              name,
+              email,
+              subject: String(data.get("subject") || "").trim() || null,
+              message,
+            });
 
       if (result.error) throw result.error;
       setStatus("success");
-      setFeedback(isPrayer
-        ? "Your prayer request has been received. The prayer team will handle it confidentially."
-        : "Thank you. Your message has been sent to the church team.");
+      setFeedback(isBooking
+        ? "Your request has been received. It is pending review; the church office will contact you to confirm availability."
+        : isPrayer
+          ? "Your prayer request has been received. The prayer team will handle it confidentially."
+          : "Thank you. Your message has been sent to the church team.");
       form.reset();
     } catch {
       setStatus("error");
@@ -62,10 +68,14 @@ export default function PublicRequestForm({ mode }: Props) {
     <form className="public-form" onSubmit={handleSubmit}>
       <div className="public-form-heading">
         <p className="eyebrow green">{isBooking ? "BOOKING ENQUIRY" : isPrayer ? "SHARE YOUR REQUEST" : "SEND US A MESSAGE"}</p>
-        <h2>{isBooking ? (mode === "hall-booking" ? "Enquire about hiring the church hall." : "Request a pastoral appointment.") : isPrayer ? "How can we pray with you?" : "Let’s start a conversation."}</h2>
-        <p>{isPrayer
-          ? "Your request is private by default and is shared only with authorised church prayer-team staff."
-          : "Complete the form below and the church team will get back to you."}</p>
+        <h2>{isBooking
+          ? mode === "hall-booking" ? "Enquire about hiring the church hall." : "Request a pastoral appointment."
+          : isPrayer ? "How can we pray with you?" : "Let’s start a conversation."}</h2>
+        <p>{isBooking
+          ? "This is an enquiry only. Your booking is not confirmed until the church office contacts you."
+          : isPrayer
+            ? "Your request is private by default and is shared only with authorised church prayer-team staff."
+            : "Complete the form below and the church team will get back to you."}</p>
       </div>
       <div className="form-grid">
         <label>Your name <span>{isPrayer ? "(optional)" : "*"}</span>
@@ -75,7 +85,15 @@ export default function PublicRequestForm({ mode }: Props) {
           <input name="email" type="email" autoComplete="email" required={!isPrayer} maxLength={254} />
         </label>
       </div>
-      {isBooking && <div className="form-grid">\n        <label>Phone number <span>(optional)</span><input name="phone" type="tel" autoComplete="tel" maxLength={40} /></label>\n        <label>Preferred date and time <span>(optional)</span><input name="requested_at" type="datetime-local" /></label>\n      </div>}\n      {!isPrayer && !isBooking && <label>Subject <span>(optional)</span>
+      {isBooking && <div className="form-grid">
+        <label>Phone number <span>(optional)</span>
+          <input name="phone" type="tel" autoComplete="tel" maxLength={40} />
+        </label>
+        <label>Preferred date and time <span>(optional)</span>
+          <input name="requested_at" type="datetime-local" />
+        </label>
+      </div>}
+      {!isPrayer && !isBooking && <label>Subject <span>(optional)</span>
         <input name="subject" maxLength={160} />
       </label>}
       <label>{isBooking ? "Tell us about your event or appointment *" : isPrayer ? "Your prayer request *" : "Your message *"}

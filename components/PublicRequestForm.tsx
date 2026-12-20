@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = { mode: "contact" | "prayer" | "hall-booking" | "pastor-appointment" };

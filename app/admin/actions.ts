@@ -74,3 +74,41 @@ export async function setSermonPublished(data: FormData) {
   if (error) throw new Error("Could not update sermon: " + error.message);
   revalidatePath("/admin"); revalidatePath("/sermons");
 }
+
+
+const managementRoles = ["super_admin", "senior_pastor", "church_admin"];
+
+async function managementClient() {
+  const supabase = await staffClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (!managementRoles.includes(profile?.role ?? "")) {
+    throw new Error("Only church management can update prayer and booking statuses.");
+  }
+  return supabase;
+}
+
+export async function updatePrayerStatus(data: FormData) {
+  const supabase = await managementClient();
+  const id = field(data, "id");
+  const status = field(data, "status");
+  if (!id || !["new", "in_progress", "prayed_for", "closed"].includes(status)) {
+    throw new Error("Please choose a valid prayer request status.");
+  }
+  const { error } = await supabase.from("prayer_requests").update({ status }).eq("id", id);
+  if (error) throw new Error("Could not update prayer request: " + error.message);
+  revalidatePath("/admin");
+}
+
+export async function updateBookingStatus(data: FormData) {
+  const supabase = await managementClient();
+  const id = field(data, "id");
+  const status = field(data, "status");
+  if (!id || !["pending", "approved", "declined", "cancelled"].includes(status)) {
+    throw new Error("Please choose a valid booking status.");
+  }
+  const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
+  if (error) throw new Error("Could not update booking: " + error.message);
+  revalidatePath("/admin");
+}
